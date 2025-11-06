@@ -9,5 +9,11 @@ data class FFMPEGCommand(
     val extension: String,
     val trimTimestamps: TrimTimestamps? = null,
     val speed: SpeedData? = null,
-    val reverse: ReverseData? = null
+    val reverse: ReverseData? = null,
+    val videoFilters: VideoFilters? = null,
+    val videoQuality: VideoQuality? = null,
+    val videoTransform: VideoTransform? = null,
+    val audioFilters: AudioFilters? = null,
+    val audioBitrate: String? = null,
+    val videoBitrate: String? = null
 ) : Serializable

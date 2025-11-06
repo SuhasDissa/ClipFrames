@@ -24,32 +24,114 @@ object FFMPEGUtil {
             FFmpegKitConfig.getSafParameterForWrite(context, outputFIleUri)
 
         var ffmpegCommand = ""
+
+        // Trimming (before input)
         command.trimTimestamps?.let {
             ffmpegCommand += "-ss ${it.startTimeStamp} -to ${it.endTimeStamp} "
         }
+
+        // Build video filter chain
+        val videoFilters = mutableListOf<String>()
+
+        // Speed adjustment for video
         command.speed?.let {
             if (it.video) {
                 val videoSpeed = 1 / it.speed
-                ffmpegCommand += "-filter:v \"setpts=${String.format("%.2f", videoSpeed)}*PTS\" "
-            }
-            if (it.audio) {
-                val audioSpeed = it.speed
-                ffmpegCommand += "-filter:a \"atempo=${String.format("%.2f", audioSpeed)}\" "
+                videoFilters.add("setpts=${String.format("%.2f", videoSpeed)}*PTS")
             }
         }
+
+        // Video filters (brightness, contrast, saturation, etc.)
+        command.videoFilters?.let {
+            if (it.hasFilters()) {
+                videoFilters.add(it.toFFmpegFilter())
+            }
+        }
+
+        // Video transform (rotation, flip)
+        command.videoTransform?.let {
+            if (it.hasTransform()) {
+                videoFilters.add(it.toFFmpegFilter())
+            }
+        }
+
+        // Resolution scaling
+        command.videoQuality?.resolution?.let {
+            videoFilters.add("scale=${it.width}:${it.height}")
+        }
+
+        // Reverse video
         command.reverse?.let {
             if (it.video) {
-                ffmpegCommand += "-vf reverse "
-            }
-            if (it.audio) {
-                ffmpegCommand += "-af areverse "
+                videoFilters.add("reverse")
             }
         }
+
+        // Apply video filters if any
+        if (videoFilters.isNotEmpty()) {
+            ffmpegCommand += "-vf \"${videoFilters.joinToString(",")}\" "
+        }
+
+        // Build audio filter chain
+        val audioFilters = mutableListOf<String>()
+
+        // Speed adjustment for audio
+        command.speed?.let {
+            if (it.audio) {
+                val audioSpeed = it.speed
+                audioFilters.add("atempo=${String.format("%.2f", audioSpeed)}")
+            }
+        }
+
+        // Audio filters (normalize, volume, fade)
+        command.audioFilters?.let {
+            if (it.hasFilters()) {
+                audioFilters.add(it.toFFmpegFilter())
+            }
+        }
+
+        // Reverse audio
+        command.reverse?.let {
+            if (it.audio) {
+                audioFilters.add("areverse")
+            }
+        }
+
+        // Apply audio filters if any
+        if (audioFilters.isNotEmpty()) {
+            ffmpegCommand += "-af \"${audioFilters.joinToString(",")}\" "
+        }
+
+        // Video codec
         command.videoCodec?.let {
             ffmpegCommand += "-c:v $it "
+
+            // CRF (Constant Rate Factor) for x264/x265
+            if ((it == "libx264" || it == "libx265") && command.videoQuality?.crf != null) {
+                ffmpegCommand += "-crf ${command.videoQuality.crf} "
+            }
         }
+
+        // Audio codec
         command.audioCodec?.let {
             ffmpegCommand += "-c:a $it "
+        }
+
+        // Video bitrate
+        command.videoBitrate?.let {
+            ffmpegCommand += "-b:v $it "
+        } ?: command.videoQuality?.bitrate?.let {
+            ffmpegCommand += "-b:v $it "
+        }
+
+        // Audio bitrate
+        command.audioBitrate?.let {
+            ffmpegCommand += "-b:a $it "
+        }
+
+        // Frame rate
+        command.videoQuality?.framerate?.let {
+            ffmpegCommand += "-r $it "
         }
 
         val finalCommand = "-i $inputFilePath $ffmpegCommand $outputFIlePath"

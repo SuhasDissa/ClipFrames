@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import app.suhasdissa.clipframes.backend.models.AudioCodec
+import app.suhasdissa.clipframes.backend.models.AudioFilters
 import app.suhasdissa.clipframes.backend.models.FFMPEGCommand
 import app.suhasdissa.clipframes.backend.models.FFMPEGStatus
 import app.suhasdissa.clipframes.backend.models.ReverseData
@@ -21,6 +22,9 @@ import app.suhasdissa.clipframes.backend.models.SpeedData
 import app.suhasdissa.clipframes.backend.models.TrimTimestamps
 import app.suhasdissa.clipframes.backend.models.VideoCodec
 import app.suhasdissa.clipframes.backend.models.VideoExtensions
+import app.suhasdissa.clipframes.backend.models.VideoFilters
+import app.suhasdissa.clipframes.backend.models.VideoQuality
+import app.suhasdissa.clipframes.backend.models.VideoTransform
 import app.suhasdissa.clipframes.backend.services.FFMPEGService
 import app.suhasdissa.clipframes.backend.services.FFMPEGServiceImpl
 
@@ -40,6 +44,19 @@ class FfmpegToolViewModel : ViewModel() {
     var trimTimestamps by mutableStateOf<TrimTimestamps?>(null)
 
     var fileExtension by mutableStateOf(VideoExtensions.all.first())
+
+    // New advanced features
+    var videoFilters by mutableStateOf<VideoFilters?>(null)
+
+    var videoQuality by mutableStateOf<VideoQuality?>(null)
+
+    var videoTransform by mutableStateOf<VideoTransform?>(null)
+
+    var audioFilters by mutableStateOf<AudioFilters?>(null)
+
+    var audioBitrate by mutableStateOf<String?>(null)
+
+    var videoBitrate by mutableStateOf<String?>(null)
 
     // var trimThumbnails by mutableStateOf(listOf<ImageBitmap>())
 
@@ -64,7 +81,13 @@ class FfmpegToolViewModel : ViewModel() {
                 extension = fileExtension.extension,
                 reverse = reverseData,
                 speed = speedData,
-                trimTimestamps = trimTimestamps
+                trimTimestamps = trimTimestamps,
+                videoFilters = videoFilters,
+                videoQuality = videoQuality,
+                videoTransform = videoTransform,
+                audioFilters = audioFilters,
+                audioBitrate = audioBitrate,
+                videoBitrate = videoBitrate
             )
             val serviceIntent = Intent(context, FFMPEGServiceImpl::class.java)
             serviceIntent.putExtra("command", ffmpegParameters)
@@ -73,6 +96,21 @@ class FfmpegToolViewModel : ViewModel() {
         } ?: {
             Toast.makeText(context, "Failed Opening File", Toast.LENGTH_SHORT)
         }
+    }
+
+    fun resetToDefaults() {
+        audioCodec = null
+        videoCodec = null
+        reverseData = null
+        speedData = null
+        trimTimestamps = null
+        videoFilters = null
+        videoQuality = null
+        videoTransform = null
+        audioFilters = null
+        audioBitrate = null
+        videoBitrate = null
+        fileExtension = VideoExtensions.all.first()
     }
 
     /*
